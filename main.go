@@ -160,6 +160,52 @@ func fetchAlphaVantageData(symbol string, useJSON bool) ([]StockData, error) {
 	return fetchAlphaVantageCSV(symbol, apiKey)
 }
 
+func fileData(symbol string, data []StockData) error {
+	fspec := fmt.Sprintf("%s_%s.csv", symbol, time.Now().Format("20060102"))
+	f, err := os.Create(fspec)
+	if err != nil {
+		return fmt.Errorf("failed to create file: %v", err)
+	}
+	defer f.Close()
+
+	// Create CSV writer with buffering
+	writer := csv.NewWriter(f)
+	defer writer.Flush()
+
+	// Write header
+	header := []string{"symbol", "timestamp", "open", "high", "low", "close", "volume"}
+	if err := writer.Write(header); err != nil {
+		return fmt.Errorf("failed to write header: %v", err)
+	}
+
+	// Buffer and write records
+	for _, record := range data {
+		row := []string{
+			symbol,
+			record.Timestamp,
+			record.Open,
+			record.High,
+			record.Low,
+			record.Close,
+			record.Volume,
+		}
+		if err := writer.Write(row); err != nil {
+			return fmt.Errorf("failed to write record: %v", err)
+		}
+	}
+
+	return nil
+}
+
+func printData(symbol string, data []StockData) {
+	limit := len(data)
+	fmt.Printf("Symbol\tDate\tOpen\tHigh\tLow\tClose\tVolume\n") //header
+	for i := 0; i < limit; i++ {
+		record := data[i]
+		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%s\n", symbol, record.Timestamp, record.Open, record.High, record.Low, record.Close, record.Volume)
+	}
+}
+
 func main() {
 	// Define command-line flags
 	useJSON := flag.Bool("json", false, "Use JSON format (default: CSV)")
@@ -211,22 +257,25 @@ func main() {
 	// Print the first few records
 	fmt.Println("Latest Daily Data (first 10 records):")
 	fmt.Println("----------------------------------------")
-	limit := 10
+	limit := 100
 	if len(data) < limit {
 		limit = len(data)
 	}
 
+	fspec := fmt.Sprintf("%s_%s.csv", symbol, time.Now().Format("20060102"))
+	fmt.Printf("Saving Data to: %s\n", fspec)
+	if err := fileData(symbol, data); err != nil {
+		log.Fatalf("Error saving data: %v", err)
+	}
+	fmt.Printf("Successfully saved %d records to %s\n", len(data), fspec)
+
+	fmt.Printf("Symbol\tDate\tOpen\tHigh\tLow\tClose\tVolume\n") //header
 	for i := 0; i < limit; i++ {
 		record := data[i]
-		fmt.Printf("Date: %s\n", record.Timestamp)
-		fmt.Printf("  Open:   %s\n", record.Open)
-		fmt.Printf("  High:   %s\n", record.High)
-		fmt.Printf("  Low:    %s\n", record.Low)
-		fmt.Printf("  Close:  %s\n", record.Close)
-		fmt.Printf("  Volume: %s\n", record.Volume)
-		fmt.Println()
+		fmt.Printf("%s\t%s\t%s\t%s\t%s\t%s\t%s\n", symbol, record.Timestamp, record.Open, record.High, record.Low, record.Close, record.Volume)
+
 	}
 
 	// Respect AlphaVantage's free-tier rate limit (5 calls/minute)
-	time.Sleep(12 * time.Second)
+	// time.Sleep(12 * time.Second)
 }
