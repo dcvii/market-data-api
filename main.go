@@ -161,7 +161,7 @@ func fetchAlphaVantageData(symbol string, useJSON bool) ([]StockData, error) {
 }
 
 func fileData(symbol string, data []StockData) error {
-	fspec := fmt.Sprintf("%s_%s.csv", symbol, time.Now().Format("20060102"))
+	fspec := "./data/outbox/" + fmt.Sprintf("%s_%s.csv", symbol, time.Now().Format("20060102"))
 	f, err := os.Create(fspec)
 	if err != nil {
 		return fmt.Errorf("failed to create file: %v", err)
